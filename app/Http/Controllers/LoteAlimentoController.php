@@ -285,4 +285,35 @@ class LoteAlimentoController extends Controller
             ->route('donante.lotes.index')
             ->with('success', 'El lote se reactivó correctamente.');
     }
+
+    /**
+     * Eliminar un lote. Solo es posible si nunca recibió solicitudes de rescate,
+     * para conservar la trazabilidad de las entregas.
+     */
+    public function destroy(Request $request, LoteAlimento $lote)
+    {
+        abort_unless(
+            $lote->donor_id === $request->user()->id,
+            403,
+            'No tienes permiso para eliminar este lote.'
+        );
+
+        if ($lote->solicitudes()->exists()) {
+            return redirect()
+                ->route('donante.lotes.index')
+                ->with('error', 'Este lote ya tiene solicitudes registradas. Puedes pausarlo en lugar de eliminarlo.');
+        }
+
+        $imagen = $lote->imagen;
+
+        $lote->delete();
+
+        if ($imagen) {
+            Storage::disk('public')->delete($imagen);
+        }
+
+        return redirect()
+            ->route('donante.lotes.index')
+            ->with('success', 'El lote se eliminó correctamente.');
+    }
 }

@@ -256,6 +256,27 @@
                 <span class="stat-label">Solicitudes atendidas</span>
             </article>
 
+
+            <article class="impact-stat">
+                <span class="stat-value">
+                    {{ number_format($impacto['raciones_complementadas']) }}
+                </span>
+                <span class="stat-label">Raciones complementadas</span>
+            </article>
+
+            <article class="impact-stat">
+                <span class="stat-value">
+                    {{ number_format($impacto['co2_evitado_kg'], 1) }} kg
+                </span>
+                <span class="stat-label">CO₂ evitado</span>
+            </article>
+
+            <article class="impact-stat">
+                <span class="stat-value">
+                    {{ number_format($impacto['tasa_rescate'], 1) }}%
+                </span>
+                <span class="stat-label">Tasa de rescate</span>
+            </article>
         </div>
 
     </div>

@@ -66,6 +66,9 @@
                             <option value="comedor" @selected(old('account_type')==='comedor' )>
                                 Comedor popular
                             </option>
+                            <option value="colaborador" @selected(old('account_type')==='colaborador' )>
+                                Colaborador / voluntario de traslado
+                            </option>
                         </select>
                     </div>
                 </div>
@@ -127,7 +130,7 @@
                 </div>
 
                 <div class="register-group">
-                    <h2>02. Seguridad de la cuenta</h2>
+                    <h2>03. Seguridad de la cuenta</h2>
                     <p>Protege tu acceso a KusiMikuy.</p>
 
                     <div class="register-field">
@@ -150,7 +153,7 @@
 
                 <p class="register-login">
                     ¿Ya tienes una cuenta?
-                    <a href="#">Inicia sesión</a>
+                    <a href="{{ route('login') }}">Inicia sesión</a>
                 </p>
             </form>
         </div>

@@ -29,7 +29,7 @@ class AuthController extends Controller
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'nullable|string|max:20',
             'password' => 'required|string|min:8|confirmed',
-            'account_type' => 'required|in:donante,comedor',
+            'account_type' => 'required|in:donante,comedor,colaborador',
 
             // Campos exclusivos de los comedores.
             'nombre' => 'required_if:account_type,comedor|nullable|string|max:150',
@@ -99,7 +99,9 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        $usuario = Auth::user()->load('role');
+        /** @var User $usuario */
+        $usuario = Auth::user();
+        $usuario->load('role');
 
         return redirect()
             ->intended(route($this->dashboardRouteFor($usuario)))

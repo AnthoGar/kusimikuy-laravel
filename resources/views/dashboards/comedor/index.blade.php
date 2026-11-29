@@ -11,9 +11,6 @@
     <a href="{{ route('comedor.catalogo') }}" class="btn-primary">+ Explorar alimentos</a>
 </div>
 
-@if (session('success'))
-    <div class="alert-success">{{ session('success') }}</div>
-@endif
 
 <section class="dashboard-stats">
     <article class="dashboard-stat-card">

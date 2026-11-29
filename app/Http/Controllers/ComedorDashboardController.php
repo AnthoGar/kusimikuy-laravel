@@ -7,6 +7,7 @@ use App\Models\Entrega;
 use App\Models\LoteAlimento;
 use App\Models\SolicitudRescate;
 use App\Models\Traslado;
+use App\Services\CancelarSolicitudRescate;
 use App\Services\RegistrarEntrega;
 use Illuminate\Http\Request;
 use Throwable;
@@ -77,7 +78,7 @@ class ComedorDashboardController extends Controller
                 ->with('info', 'Registra los datos de tu comedor antes de solicitar lotes.');
         }
 
-        $lotes = LoteAlimento::with(['categoria', 'donor'])
+        $lotes = LoteAlimento::with(['categoria', 'donante'])
             ->where('estado', 'disponible')
             ->where('disponible_kg', '>', 0)
             ->where('recojo_maximo', '>', now())
@@ -99,6 +100,16 @@ class ComedorDashboardController extends Controller
             return back()->with('error', 'Este lote ya no está disponible para rescate.');
         }
 
+        // Evitar solicitudes duplicadas del mismo comedor sobre el mismo lote.
+        $yaPendiente = SolicitudRescate::where('lot_id', $lote->id)
+            ->where('comedor_id', $comedor->id)
+            ->where('estado', 'pendiente')
+            ->exists();
+
+        if ($yaPendiente) {
+            return back()->with('error', 'Ya tienes una solicitud pendiente para este lote.');
+        }
+
         SolicitudRescate::create([
             'lot_id' => $lote->id,
             'comedor_id' => $comedor->id,
@@ -114,7 +125,7 @@ class ComedorDashboardController extends Controller
     {
         $comedor = ComedorPopular::where('user_id', $request->user()->id)->firstOrFail();
 
-        $solicitudes = SolicitudRescate::with(['lote.donor', 'traslado.colaboradores', 'traslado.entrega'])
+        $solicitudes = SolicitudRescate::with(['lote.donante', 'traslado.colaboradores', 'traslado.entrega', 'cancelaciones'])
             ->where('comedor_id', $comedor->id)
             ->latest()
             ->paginate(10);
@@ -145,6 +156,36 @@ class ComedorDashboardController extends Controller
             );
 
             return back()->with('success', '¡Entrega confirmada y registrada en el impacto comunitario!');
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Cancelar una solicitud: directa si está pendiente; si ya fue aceptada,
+     * se registra una petición de cancelación que debe aprobar el donante.
+     */
+    public function cancelarSolicitud(
+        Request $request,
+        SolicitudRescate $solicitud,
+        CancelarSolicitudRescate $cancelarService
+    ) {
+        try {
+            if ($solicitud->estado === 'pendiente') {
+                $cancelarService->cancelarPendiente($solicitud->id, $request->user()->id);
+
+                return back()->with('success', 'Solicitud cancelada.');
+            }
+
+            $datos = $request->validate([
+                'razon' => ['required', 'string', 'min:5', 'max:500'],
+            ]);
+
+            $cancelarService->solicitarCancelacion($solicitud->id, $request->user()->id, $datos['razon']);
+
+            return back()->with('success', 'Enviamos tu petición de cancelación al donante.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

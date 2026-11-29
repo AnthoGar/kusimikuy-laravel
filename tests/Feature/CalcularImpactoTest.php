@@ -150,7 +150,7 @@ class CalcularImpactoTest extends TestCase
             'entregas_completadas' => 0,
             'comedores_beneficiados' => 0,
             'solicitudes_atendidas' => 0,
-        ], $resultado);
+        ], \Illuminate\Support\Arr::only($resultado, ['kg_rescatados', 'entregas_completadas', 'comedores_beneficiados', 'solicitudes_atendidas']));
     }
 
     public function test_calcula_correctamente_los_indicadores_de_una_entrega(): void
@@ -169,7 +169,7 @@ class CalcularImpactoTest extends TestCase
             'entregas_completadas' => 1,
             'comedores_beneficiados' => 1,
             'solicitudes_atendidas' => 1,
-        ], $resultado);
+        ], \Illuminate\Support\Arr::only($resultado, ['kg_rescatados', 'entregas_completadas', 'comedores_beneficiados', 'solicitudes_atendidas']));
     }
 
     public function test_suma_los_kilogramos_de_varias_entregas(): void
@@ -300,5 +300,29 @@ class CalcularImpactoTest extends TestCase
         $resultado = app(CalcularImpacto::class)->ejecutar();
 
         $this->assertSame(4.57, $resultado['kg_rescatados']);
+    }
+
+    public function test_calcula_raciones_co2_y_tasa_de_rescate(): void
+    {
+        $datos = $this->crearEscenario();
+
+        $this->crearEntrega($datos['traslado']->id, 4.00);
+
+        $resultado = app(CalcularImpacto::class)->ejecutar();
+
+        // 4 kg x 3.5 raciones/kg = 14 raciones; 4 kg x 2.5 kg CO2/kg = 10 kg CO2.
+        $this->assertSame(14, $resultado['raciones_complementadas']);
+        $this->assertSame(10.0, $resultado['co2_evitado_kg']);
+        $this->assertGreaterThan(0.0, $resultado['tasa_rescate']);
+        $this->assertGreaterThanOrEqual(4.0, $resultado['kg_publicados']);
+    }
+
+    public function test_sin_lotes_la_tasa_de_rescate_es_cero(): void
+    {
+        $resultado = app(CalcularImpacto::class)->ejecutar();
+
+        $this->assertSame(0.0, $resultado['tasa_rescate']);
+        $this->assertSame(0, $resultado['raciones_complementadas']);
+        $this->assertSame(0.0, $resultado['co2_evitado_kg']);
     }
 }
