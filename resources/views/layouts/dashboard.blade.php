@@ -1,47 +1,77 @@
-<nav class="dashboard-navigation">
-    <span class="dashboard-nav-title">MENÚ PRINCIPAL</span>
+<!DOCTYPE html>
+<html lang="es">
 
-    @php $slug = auth()->user()->role?->slug; @endphp
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
 
-    @if ($slug === 'donante')
-        <a href="{{ route('donante.dashboard') }}" class="dashboard-nav-link {{ request()->routeIs('donante.dashboard') ? 'active' : '' }}">
-            <span>⌂</span> Mi panel
-        </a>
-        <a href="{{ route('donante.lotes.index') }}" class="dashboard-nav-link {{ request()->routeIs('donante.lotes.*') ? 'active' : '' }}">
-            <span>▤</span> Mis lotes
-        </a>
-        <a href="{{ route('donante.solicitudes.index') }}" class="dashboard-nav-link {{ request()->routeIs('donante.solicitudes.*') ? 'active' : '' }}">
-            <span>✓</span> Solicitudes recibidas
-        </a>
-    @elseif ($slug === 'comedor')
-        <a href="{{ route('comedor.dashboard') }}" class="dashboard-nav-link {{ request()->routeIs('comedor.dashboard') ? 'active' : '' }}">
-            <span>⌂</span> Mi panel
-        </a>
-        <a href="{{ route('comedor.catalogo') }}" class="dashboard-nav-link {{ request()->routeIs('comedor.catalogo') ? 'active' : '' }}">
-            <span>◈</span> Alimentos disponibles
-        </a>
-        <a href="{{ route('comedor.solicitudes.index') }}" class="dashboard-nav-link {{ request()->routeIs('comedor.solicitudes.*') ? 'active' : '' }}">
-            <span>✓</span> Mis rescates y entregas
-        </a>
-        <a href="{{ route('comedor.perfil') }}" class="dashboard-nav-link {{ request()->routeIs('comedor.perfil') ? 'active' : '' }}">
-            <span>⚙</span> Datos del comedor
-        </a>
-    @elseif ($slug === 'colaborador')
-        <a href="{{ route('colaborador.dashboard') }}" class="dashboard-nav-link {{ request()->routeIs('colaborador.dashboard') ? 'active' : '' }}">
-            <span>⌂</span> Mi panel
-        </a>
-        <a href="{{ route('colaborador.traslados.index') }}" class="dashboard-nav-link {{ request()->routeIs('colaborador.traslados.*') ? 'active' : '' }}">
-            <span>⇄</span> Traslados y rutas
-        </a>
-    @elseif ($slug === 'administrador')
-        <a href="{{ route('admin.dashboard') }}" class="dashboard-nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-            <span>⌂</span> Resumen general
-        </a>
-        <a href="{{ route('admin.usuarios.index') }}" class="dashboard-nav-link {{ request()->routeIs('admin.usuarios.*') ? 'active' : '' }}">
-            <span>♟</span> Usuarios y roles
-        </a>
-        <a href="{{ route('admin.traslados.index') }}" class="dashboard-nav-link {{ request()->routeIs('admin.traslados.*') ? 'active' : '' }}">
-            <span>⇄</span> Supervisar traslados
-        </a>
-    @endif
-</nav>
+    <title>@yield('title', 'Panel | KusiMikuy')</title>
+
+    <link rel="icon" href="{{ asset('img/logo.jpg') }}" type="image/jpeg">
+    <link rel="stylesheet" href="{{ asset('css/kusimikuy.css') }}">
+
+    @stack('styles')
+</head>
+
+<body class="dashboard-body">
+    <div class="dashboard-layout">
+
+        {{-- Barra lateral --}}
+        <aside class="dashboard-sidebar">
+            <a href="{{ route('home') }}" class="dashboard-brand">
+                <img src="{{ asset('img/logo.jpg') }}" alt="Logo de KusiMikuy">
+                <span>KusiMikuy</span>
+            </a>
+
+            <div class="dashboard-user">
+                <span class="dashboard-user-name">{{ auth()->user()->name }}</span>
+                <span class="dashboard-user-role">{{ auth()->user()->role?->name ?? 'Sin rol' }}</span>
+            </div>
+
+            @include('components.dashboard.navegacion')
+
+            <div class="dashboard-sidebar-footer">
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="dashboard-logout">Cerrar sesión</button>
+                </form>
+            </div>
+        </aside>
+
+        {{-- Contenido --}}
+        <div class="dashboard-main">
+            <header class="dashboard-topbar">
+                <span>Conectamos alimentos, creamos impacto.</span>
+                <a href="{{ route('home') }}">← Volver al sitio</a>
+            </header>
+
+            <main class="dashboard-content">
+                @if (session('success'))
+                <div class="alert-success">{{ session('success') }}</div>
+                @endif
+                @if (session('error'))
+                <div class="alert-error">{{ session('error') }}</div>
+                @endif
+                @if (session('info'))
+                <div class="alert-info">{{ session('info') }}</div>
+                @endif
+                @if ($errors->any())
+                <div class="alert-error">
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                @endif
+
+                @yield('content')
+            </main>
+        </div>
+    </div>
+
+    @stack('scripts')
+</body>
+
+</html>
