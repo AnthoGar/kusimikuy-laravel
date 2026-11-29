@@ -15,11 +15,6 @@
     </a>
 </div>
 
-@if (session('success'))
-<div class="alert-success">
-    {{ session('success') }}
-</div>
-@endif
 
 <section class="dashboard-section">
 
@@ -107,6 +102,18 @@
                     </button>
                 </form>
                 @endif
+
+                <form
+                    action="{{ route('donante.lotes.destroy', $lote) }}"
+                    method="POST"
+                    onsubmit="return confirm('¿Eliminar este lote definitivamente? Esta acción no se puede deshacer.')">
+                    @csrf
+                    @method('DELETE')
+
+                    <button type="submit" class="btn-secondary">
+                        Eliminar
+                    </button>
+                </form>
 
             </div>
 
