@@ -20,7 +20,7 @@ class SolicitudCancelacion extends Model
     protected function casts(): array
     {
         return [
-            'reviewed_at' => 'datetime',
+            'revisado_at' => 'datetime',
         ];
     }
     public function solicitud(): BelongsTo

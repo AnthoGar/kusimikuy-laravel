@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Entrega;
 use App\Models\LoteAlimento;
 use App\Models\SolicitudRescate;
+use App\Models\SolicitudCancelacion;
 use App\Services\AceptarSolicitudRescate;
+use App\Services\CancelarSolicitudRescate;
 use App\Services\CrearTraslado;
 use Illuminate\Http\Request;
 use Throwable;
@@ -38,7 +40,7 @@ class DonanteDashboardController extends Controller
 
     public function solicitudes(Request $request)
     {
-        $solicitudes = SolicitudRescate::with(['lote', 'comedor', 'traslado.colaboradores'])
+        $solicitudes = SolicitudRescate::with(['lote', 'comedor', 'traslado.colaboradores', 'cancelaciones'])
             ->whereHas('lote', fn($q) => $q->where('donor_id', $request->user()->id))
             ->latest()
             ->paginate(10);
@@ -77,5 +79,38 @@ class DonanteDashboardController extends Controller
         ]);
 
         return back()->with('success', 'Solicitud rechazada.');
+    }
+
+    public function aprobarCancelacion(
+        Request $request,
+        SolicitudCancelacion $cancelacion,
+        CancelarSolicitudRescate $cancelarService
+    ) {
+        return $this->resolverCancelacion($request, $cancelacion, $cancelarService, true);
+    }
+
+    public function rechazarCancelacion(
+        Request $request,
+        SolicitudCancelacion $cancelacion,
+        CancelarSolicitudRescate $cancelarService
+    ) {
+        return $this->resolverCancelacion($request, $cancelacion, $cancelarService, false);
+    }
+
+    private function resolverCancelacion(
+        Request $request,
+        SolicitudCancelacion $cancelacion,
+        CancelarSolicitudRescate $cancelarService,
+        bool $aprobar
+    ) {
+        try {
+            $cancelarService->resolverCancelacion($cancelacion->id, $request->user()->id, $aprobar);
+
+            return back()->with('success', $aprobar
+                ? 'Cancelación aprobada: el alimento volvió a quedar disponible.'
+                : 'Cancelación rechazada: el rescate sigue en curso.');
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 }

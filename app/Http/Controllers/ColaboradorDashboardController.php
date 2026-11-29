@@ -33,7 +33,7 @@ class ColaboradorDashboardController extends Controller
 
     public function traslados(Request $request)
     {
-        $traslados = Traslado::with(['solicitud.lote.donor', 'solicitud.comedor', 'colaboradores'])
+        $traslados = Traslado::with(['solicitud.lote.donante', 'solicitud.comedor', 'colaboradores'])
             ->latest()
             ->paginate(10);
 
