@@ -94,4 +94,8 @@ Route::middleware(['auth', 'role:administrador'])
         Route::post('/categorias', [AdminCategoriaController::class, 'store'])->name('categorias.store');
         Route::put('/categorias/{categoria}', [AdminCategoriaController::class, 'update'])->name('categorias.update');
         Route::delete('/categorias/{categoria}', [AdminCategoriaController::class, 'destroy'])->name('categorias.destroy');
+
+        Route::get('/lotes', [AdminDashboardController::class, 'lotes'])->name('lotes.index');
+        Route::patch('/lotes/{lote}/rechazar', [AdminDashboardController::class, 'rechazarLote'])->name('lotes.rechazar');
+        Route::delete('/lotes/{lote}', [AdminDashboardController::class, 'eliminarLote'])->name('lotes.destroy');
     });

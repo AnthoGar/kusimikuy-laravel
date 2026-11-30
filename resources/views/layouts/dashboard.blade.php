@@ -29,6 +29,10 @@
                 <span>KusiMikuy</span>
             </a>
 
+            <a href="{{ route('admin.lotes.index') }}" class="{{ request()->routeIs('admin.lotes.*') ? 'active' : '' }}">
+                Revisión de alimentos
+            </a>
+
             <div class="dashboard-user">
                 <span class="dashboard-user-name">{{ auth()->user()->name }}</span>
                 <span class="dashboard-user-role">{{ auth()->user()->role?->name ?? 'Sin rol' }}</span>
@@ -53,22 +57,22 @@
 
             <main class="dashboard-content">
                 @if (session('success'))
-                    <div class="alert-success">{{ session('success') }}</div>
+                <div class="alert-success">{{ session('success') }}</div>
                 @endif
                 @if (session('error'))
-                    <div class="alert-error">{{ session('error') }}</div>
+                <div class="alert-error">{{ session('error') }}</div>
                 @endif
                 @if (session('info'))
-                    <div class="alert-info">{{ session('info') }}</div>
+                <div class="alert-info">{{ session('info') }}</div>
                 @endif
                 @if ($errors->any())
-                    <div class="alert-error">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
+                <div class="alert-error">
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
                 @endif
 
                 @yield('content')
