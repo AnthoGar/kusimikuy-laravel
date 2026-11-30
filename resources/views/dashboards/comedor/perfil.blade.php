@@ -47,6 +47,70 @@
             </label>
         </div>
 
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+        <div style="margin: 1rem 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <label><strong>Ubicación exacta en el mapa (Cusco)</strong></label>
+                <button type="button" id="btn-mi-ubicacion" class="btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;">
+                    📍 Usar mi ubicación actual
+                </button>
+            </div>
+
+            <div id="mapa-selector-comedor" style="height: 260px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);"></div>
+            <small style="opacity: 0.8;">Arrastra el marcador azul hasta la puerta del comedor para facilitar la entrega.</small>
+
+            <input type="hidden" name="latitud" id="input-latitud" value="{{ old('latitud', $comedor->latitud ?? -13.53195) }}">
+            <input type="hidden" name="longitud" id="input-longitud" value="{{ old('longitud', $comedor->longitud ?? -71.96746) }}">
+        </div>
+
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const latInput = document.getElementById('input-latitud');
+                const lngInput = document.getElementById('input-longitud');
+                const latInicial = parseFloat(latInput.value) || -13.53195;
+                const lngInicial = parseFloat(lngInput.value) || -71.96746;
+
+                const map = L.map('mapa-selector-comedor').setView([latInicial, lngInicial], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(map);
+
+                const marker = L.marker([latInicial, lngInicial], {
+                    draggable: true
+                }).addTo(map);
+
+                function actualizarCoords(lat, lng) {
+                    latInput.value = lat.toFixed(7);
+                    lngInput.value = lng.toFixed(7);
+                }
+
+                marker.on('dragend', () => {
+                    const pos = marker.getLatLng();
+                    actualizarCoords(pos.lat, pos.lng);
+                });
+
+                map.on('click', (e) => {
+                    marker.setLatLng(e.latlng);
+                    actualizarCoords(e.latlng.lat, e.latlng.lng);
+                });
+
+                document.getElementById('btn-mi-ubicacion').addEventListener('click', () => {
+                    if (!navigator.geolocation) return alert('Tu navegador no soporta geolocalización.');
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                        const {
+                            latitude,
+                            longitude
+                        } = pos.coords;
+                        map.setView([latitude, longitude], 17);
+                        marker.setLatLng([latitude, longitude]);
+                        actualizarCoords(latitude, longitude);
+                    }, () => alert('No se pudo obtener la ubicación. Arrastra el marcador manualmente.'));
+                });
+            });
+        </script>
+
         <div>
             <button type="submit" class="btn-primary">Guardar datos del comedor</button>
         </div>
