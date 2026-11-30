@@ -56,6 +56,8 @@ class ComedorDashboardController extends Controller
             'raciones_diarias' => ['required', 'integer', 'min:1'],
             'tiene_refrigeracion' => ['nullable', 'boolean'],
             'nombre_contacto' => ['nullable', 'string', 'max:150'],
+            'latitud'  => ['nullable', 'numeric', 'between:-90,90'],
+            'longitud' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
         $datos['user_id'] = $request->user()->id;
