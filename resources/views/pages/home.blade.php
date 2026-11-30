@@ -47,7 +47,7 @@
             </div>
 
             <div class="floating-note">
-                <span class="floating-icon">✳</span>
+                <span class="floating-icon">ꫝ</span>
                 <div>
                     <strong>Cada aporte cuenta</strong>
                     <small>Cada conexión importa</small>
