@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\LoteAlimento;
 use App\Models\Traslado;
 use App\Models\User;
 use App\Services\AsignarColaboradoresTraslado;
