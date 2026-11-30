@@ -63,20 +63,6 @@ class AdminDashboardController extends Controller
             ->take(5)
             ->get();
 
-       return view('dashboards.admin.index', compact(
-            'impacto',
-            'totalUsuarios',
-            'lotesActivos',
-            'trasladosPendientes',
-            'lotesPorEstado',
-            'kilosPorCategoria',
-            'fechasUltimos7Dias',
-            'conteosUltimos7Dias',
-            'ultimosLotes',
-            'comedoresMapa',
-            'trasladosActivosMapa'
-        ));
-
         // 5. Datos territoriales para el mapa de Cusco (comedores activos y traslados en curso)
         $comedoresMapa = ComedorPopular::with('user')
             ->whereHas('user', fn($q) => $q->where('is_active', true))
@@ -87,7 +73,7 @@ class AdminDashboardController extends Controller
                 $entregasCount = SolicitudRescate::where('comedor_id', $comedor->id)
                     ->where('estado', 'entregada')
                     ->count();
-        
+
                 return [
                     'id'               => $comedor->id,
                     'nombre'           => $comedor->nombre,
@@ -101,7 +87,7 @@ class AdminDashboardController extends Controller
                 ];
             })
             ->values();
-        
+
         $trasladosActivosMapa = Traslado::with(['solicitud.comedor', 'solicitud.lote', 'colaboradores'])
             ->whereIn('estado', ['pendiente', 'en_camino'])
             ->get()
@@ -119,6 +105,20 @@ class AdminDashboardController extends Controller
                 ];
             })
             ->values();
+
+        return view('dashboards.admin.index', compact(
+            'impacto',
+            'totalUsuarios',
+            'lotesActivos',
+            'trasladosPendientes',
+            'lotesPorEstado',
+            'kilosPorCategoria',
+            'fechasUltimos7Dias',
+            'conteosUltimos7Dias',
+            'ultimosLotes',
+            'comedoresMapa',
+            'trasladosActivosMapa'
+        ));
     }
 
     public function usuarios()
