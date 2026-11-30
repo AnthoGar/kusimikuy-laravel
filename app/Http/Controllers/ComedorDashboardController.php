@@ -7,6 +7,7 @@ use App\Models\Entrega;
 use App\Models\LoteAlimento;
 use App\Models\SolicitudRescate;
 use App\Models\Traslado;
+use App\Models\CategoriaAlimento;
 use App\Services\CancelarSolicitudRescate;
 use App\Services\RegistrarEntrega;
 use Illuminate\Http\Request;
@@ -74,20 +75,63 @@ class ComedorDashboardController extends Controller
 
     public function catalogo(Request $request)
     {
-        $comedor = ComedorPopular::where('user_id', $request->user()->id)->first();
-        if (!$comedor) {
-            return redirect()->route('comedor.perfil')
-                ->with('info', 'Registra los datos de tu comedor antes de solicitar lotes.');
+        // 1. Vencimiento automático: marca como 'vencido' todo lote disponible cuya fecha ya pasó
+        LoteAlimento::where('estado', 'disponible')
+            ->whereNotNull('fecha_caducidad')
+            ->whereDate('fecha_caducidad', '<', now()->toDateString())
+            ->update(['estado' => 'vencido']);
+
+        // 2. Consulta base de lotes disponibles y con stock
+        $query = LoteAlimento::with(['donante', 'categoria'])
+            ->where('estado', 'disponible')
+            ->where('cantidad_kg', '>', 0);
+
+        // Filtro por palabra clave (nombre o descripción)
+        if ($request->filled('buscar')) {
+            $termino = trim($request->input('buscar'));
+            $query->where(function ($q) use ($termino) {
+                $q->where('nombre', 'like', "%{$termino}%")
+                  ->orWhere('descripcion', 'like', "%{$termino}%");
+            });
         }
 
-        $lotes = LoteAlimento::with(['categoria', 'donante'])
-            ->where('estado', 'disponible')
-            ->where('disponible_kg', '>', 0)
-            ->where('recojo_maximo', '>', now())
-            ->latest()
-            ->paginate(9);
+        // Filtro por categoría
+        if ($request->filled('categoria')) {
+            $query->where('category_id', $request->input('categoria'));
+        }
 
-        return view('dashboards.comedor.catalogo', compact('lotes', 'comedor'));
+        // Filtro por urgencia de caducidad
+        $urgencia = $request->input('urgencia');
+        if ($urgencia === 'hoy') {
+            $query->whereDate('fecha_caducidad', '<=', now()->toDateString());
+        } elseif ($urgencia === '48h') {
+            $query->whereDate('fecha_caducidad', '<=', now()->addDays(2)->toDateString());
+        } elseif ($urgencia === 'refrigerados') {
+            $query->where('requiere_refrigeracion', true);
+        }
+
+        // Ordenar priorizando los que vencen más pronto
+        $lotes = $query
+            ->orderByRaw('CASE WHEN fecha_caducidad IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('fecha_caducidad', 'asc')
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        $categorias = CategoriaAlimento::orderBy('nombre')->get();
+
+        // Conteo rápido de lotes urgentes (vencen hoy o mañana)
+        $urgentesCount = LoteAlimento::where('estado', 'disponible')
+            ->where('cantidad_kg', '>', 0)
+            ->whereNotNull('fecha_caducidad')
+            ->whereDate('fecha_caducidad', '<=', now()->addDay()->toDateString())
+            ->count();
+
+        return view('dashboards.comedor.catalogo', compact(
+            'lotes',
+            'categorias',
+            'urgentesCount'
+        ));
     }
 
     public function solicitarRescate(Request $request, LoteAlimento $lote)
@@ -112,6 +156,11 @@ class ComedorDashboardController extends Controller
             return back()->with('error', 'Ya tienes una solicitud pendiente para este lote.');
         }
 
+        if ($lote->fecha_caducidad && \Carbon\Carbon::parse($lote->fecha_caducidad)->lt(now()->startOfDay())) {
+            $lote->update(['estado' => 'vencido']);
+            return back()->with('error', 'Este lote acaba de vencer y ya no puede ser solicitado.');
+        }
+        
         SolicitudRescate::create([
             'lot_id' => $lote->id,
             'comedor_id' => $comedor->id,
