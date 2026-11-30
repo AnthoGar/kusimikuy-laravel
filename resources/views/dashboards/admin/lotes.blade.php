@@ -40,8 +40,11 @@
             </p>
 
             @if ($lote->imagen)
+            @php
+            $rutaLimpia = ltrim(preg_replace('#^storage/#', '', $lote->imagen), '/');
+            @endphp
             <p style="margin-top: 0.5rem;">
-                <a href="{{ asset('storage/' . $lote->imagen) }}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="font-size: 0.85rem; padding: 0.3rem 0.7rem;">
+                <a href="{{ asset('storage/' . $rutaLimpia) }}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="font-size: 0.85rem; padding: 0.3rem 0.7rem;">
                     Ver fotografía adjunta ↗
                 </a>
             </p>
