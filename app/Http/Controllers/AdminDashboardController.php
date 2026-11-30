@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\AsignarColaboradoresTraslado;
 use App\Services\CalcularImpacto;
 use App\Models\SolicitudRescate;
+use App\Models\ComedorPopular;
+use App\Models\LoteAlimento;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
