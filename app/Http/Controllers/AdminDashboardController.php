@@ -63,7 +63,7 @@ class AdminDashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('dashboards.admin.index', compact(
+       return view('dashboards.admin.index', compact(
             'impacto',
             'totalUsuarios',
             'lotesActivos',
@@ -72,8 +72,53 @@ class AdminDashboardController extends Controller
             'kilosPorCategoria',
             'fechasUltimos7Dias',
             'conteosUltimos7Dias',
-            'ultimosLotes'
+            'ultimosLotes',
+            'comedoresMapa',
+            'trasladosActivosMapa'
         ));
+
+        // 5. Datos territoriales para el mapa de Cusco (comedores activos y traslados en curso)
+        $comedoresMapa = ComedorPopular::with('user')
+            ->whereHas('user', fn($q) => $q->where('is_active', true))
+            ->whereNotNull('latitud')
+            ->whereNotNull('longitud')
+            ->get()
+            ->map(function ($comedor) {
+                $entregasCount = SolicitudRescate::where('comedor_id', $comedor->id)
+                    ->where('estado', 'entregada')
+                    ->count();
+        
+                return [
+                    'id'               => $comedor->id,
+                    'nombre'           => $comedor->nombre,
+                    'distrito'         => $comedor->distrito,
+                    'direccion'        => $comedor->direccion,
+                    'raciones_diarias' => (int) $comedor->raciones_diarias,
+                    'refrigeracion'    => (bool) $comedor->tiene_refrigeracion,
+                    'lat'              => (float) $comedor->latitud,
+                    'lng'              => (float) $comedor->longitud,
+                    'entregas'         => $entregasCount,
+                ];
+            })
+            ->values();
+        
+        $trasladosActivosMapa = Traslado::with(['solicitud.comedor', 'solicitud.lote', 'colaboradores'])
+            ->whereIn('estado', ['pendiente', 'en_camino'])
+            ->get()
+            ->filter(fn($t) => $t->solicitud?->comedor?->latitud && $t->solicitud?->comedor?->longitud)
+            ->map(function ($t) {
+                return [
+                    'id'          => $t->id,
+                    'estado'      => $t->estado,
+                    'alimento'    => $t->solicitud->lote->nombre ?? 'Alimento',
+                    'cantidad_kg' => $t->solicitud->cantidad_solicitada_kg ?? 0,
+                    'comedor'     => $t->solicitud->comedor->nombre,
+                    'colaborador' => $t->colaboradores->pluck('name')->join(', ') ?: 'Sin asignar',
+                    'lat'         => (float) $t->solicitud->comedor->latitud,
+                    'lng'         => (float) $t->solicitud->comedor->longitud,
+                ];
+            })
+            ->values();
     }
 
     public function usuarios()
