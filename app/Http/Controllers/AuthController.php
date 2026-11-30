@@ -20,7 +20,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Registrar un nuevo usuario.
+     * Registrar un nuevo usuario (queda pendiente de aprobación por el administrador).
      */
     public function register(Request $request)
     {
@@ -42,14 +42,14 @@ class AuthController extends Controller
 
         $rol = Role::where('slug', $datos['account_type'])->firstOrFail();
 
-        $usuario = DB::transaction(function () use ($datos, $rol) {
+        DB::transaction(function () use ($datos, $rol) {
             $usuario = User::create([
                 'name' => $datos['name'],
                 'email' => $datos['email'],
                 'password' => $datos['password'],
                 'phone' => $datos['phone'] ?? null,
                 'role_id' => $rol->id,
-                'is_active' => true,
+                'is_active' => false, // Queda pendiente hasta ser aprobado por el administrador
             ]);
 
             if ($rol->slug === 'comedor') {
@@ -67,12 +67,9 @@ class AuthController extends Controller
             return $usuario;
         });
 
-        Auth::login($usuario);
-        $request->session()->regenerate();
-
         return redirect()
-            ->route($this->dashboardRouteFor($usuario))
-            ->with('success', '¡Tu cuenta ha sido creada correctamente!');
+            ->route('login')
+            ->with('info', 'Tu solicitud de registro fue enviada. Un administrador revisará y aprobará tu cuenta antes de que puedas iniciar sesión.');
     }
 
     public function showLogin()
@@ -92,7 +89,7 @@ class AuthController extends Controller
         if (!Auth::attempt($credenciales, $request->boolean('remember'))) {
             return back()
                 ->withErrors([
-                    'email' => 'Las credenciales son incorrectas o la cuenta está inactiva.',
+                    'email' => 'Las credenciales son incorrectas, o tu cuenta aún está pendiente de aprobación por el administrador.',
                 ])
                 ->onlyInput('email');
         }
@@ -128,5 +125,24 @@ class AuthController extends Controller
             'administrador' => 'admin.dashboard',
             default => 'home',
         };
+    }
+    public function rechazarUsuario(User $user)
+    {
+        if ($user->id === Auth::id() || $user->role?->slug === 'administrador') {
+            return back()->with('error', 'No puedes rechazar o eliminar una cuenta de administrador.');
+        }
+    
+        if ($user->is_active) {
+            return back()->with('error', 'Solo puedes rechazar solicitudes pendientes. Para cuentas activas usa Desactivar.');
+        }
+    
+        $nombre = $user->name;
+    
+        DB::transaction(function () use ($user) {
+            ComedorPopular::where('user_id', $user->id)->delete();
+            $user->delete();
+        });
+    
+        return back()->with('success', "La solicitud de apertura de cuenta de {$nombre} fue rechazada y eliminada.");
     }
 }
