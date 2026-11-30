@@ -46,5 +46,9 @@
     <a href="{{ route('admin.categorias.index') }}" class="dashboard-nav-link {{ request()->routeIs('admin.categorias.*') ? 'active' : '' }}">
         <span>▤</span> Categorías de alimentos
     </a>
+    <a href="{{ route('admin.lotes.index') }}"
+        class="{{ request()->routeIs('admin.lotes.*') ? 'active' : '' }}">
+        <span>✔</span>Revisión de alimentos
+    </a>
     @endif
 </nav>

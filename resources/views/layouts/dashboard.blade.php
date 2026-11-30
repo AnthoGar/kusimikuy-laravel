@@ -29,10 +29,6 @@
                 <span>KusiMikuy</span>
             </a>
 
-            <a href="{{ route('admin.lotes.index') }}" class="{{ request()->routeIs('admin.lotes.*') ? 'active' : '' }}">
-                Revisión de alimentos
-            </a>
-
             <div class="dashboard-user">
                 <span class="dashboard-user-name">{{ auth()->user()->name }}</span>
                 <span class="dashboard-user-role">{{ auth()->user()->role?->name ?? 'Sin rol' }}</span>
