@@ -75,11 +75,24 @@ class AdminDashboardController extends Controller
         ));
     }
 
-    public function usuarios()
+   public function usuarios()
     {
-        $usuarios = User::with('role')->latest()->paginate(15);
-
-        return view('dashboards.admin.usuarios', compact('usuarios'));
+        $usuarios = User::with('role')
+            ->orderBy('is_active', 'asc')
+            ->latest()
+            ->paginate(15);
+    
+        $pendientesCount = User::where('is_active', false)->count();
+    
+        $comedoresPorUsuario = ComedorPopular::whereIn('user_id', $usuarios->pluck('id'))
+            ->get()
+            ->keyBy('user_id');
+    
+        return view('dashboards.admin.usuarios', compact(
+            'usuarios',
+            'pendientesCount',
+            'comedoresPorUsuario'
+        ));
     }
 
     public function toggleUsuario(User $user)
