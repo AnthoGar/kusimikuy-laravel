@@ -87,6 +87,8 @@ Route::middleware(['auth', 'role:administrador'])
         Route::get('/panel', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/usuarios', [AdminDashboardController::class, 'usuarios'])->name('usuarios.index');
         Route::patch('/usuarios/{user}/toggle-estado', [AdminDashboardController::class, 'toggleUsuario'])->name('usuarios.toggle');
+        Route::patch('/usuarios/{user}/aprobar', [AdminDashboardController::class, 'aprobarUsuario'])->name('usuarios.aprobar');
+        Route::delete('/usuarios/{user}/rechazar', [AdminDashboardController::class, 'rechazarUsuario'])->name('usuarios.rechazar');
         Route::get('/traslados', [AdminDashboardController::class, 'traslados'])->name('traslados.index');
         Route::post('/traslados/{traslado}/asignar', [AdminDashboardController::class, 'asignarColaborador'])->name('traslados.asignar');
 
