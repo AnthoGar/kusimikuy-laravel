@@ -8,6 +8,11 @@
 
     <title>@yield('title', 'Panel | KusiMikuy')</title>
 
+    <meta name="theme-color" content="#05080a">
+
+    <link rel="preload" href="{{ asset('fonts/space-grotesk-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+
     <link rel="icon" href="{{ asset('img/logo.jpg') }}" type="image/jpeg">
     <link rel="stylesheet" href="{{ asset('css/kusimikuy.css') }}">
 
@@ -48,22 +53,22 @@
 
             <main class="dashboard-content">
                 @if (session('success'))
-                <div class="alert-success">{{ session('success') }}</div>
+                    <div class="alert-success">{{ session('success') }}</div>
                 @endif
                 @if (session('error'))
-                <div class="alert-error">{{ session('error') }}</div>
+                    <div class="alert-error">{{ session('error') }}</div>
                 @endif
                 @if (session('info'))
-                <div class="alert-info">{{ session('info') }}</div>
+                    <div class="alert-info">{{ session('info') }}</div>
                 @endif
                 @if ($errors->any())
-                <div class="alert-error">
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
+                    <div class="alert-error">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
                 @endif
 
                 @yield('content')

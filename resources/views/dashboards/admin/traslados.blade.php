@@ -13,41 +13,41 @@
 
 <section class="dashboard-section">
     @forelse ($traslados as $traslado)
-    <article class="lote-card">
-        <div class="lote-information">
-            <div class="lote-title-row">
-                <h3>Traslado #{{ $traslado->id }} — {{ $traslado->solicitud->lote->nombre }}</h3>
-                <span class="lote-status lote-status-{{ $traslado->estado }}">
-                    {{ ucfirst(str_replace('_', ' ', $traslado->estado)) }}
-                </span>
-            </div>
-            <p>
-                <strong>Comedor:</strong> {{ $traslado->solicitud->comedor->nombre }} |
-                <strong>Cantidad:</strong> {{ number_format($traslado->solicitud->cantidad_kg, 2) }} kg
-            </p>
-            <p>
-                <strong>Colaboradores:</strong>
-                {{ $traslado->colaboradores->isNotEmpty() ? $traslado->colaboradores->pluck('name')->join(', ') : 'Sin asignar' }}
-            </p>
+        <article class="lote-card">
+            <div class="lote-information">
+                <div class="lote-title-row">
+                    <h3>Traslado #{{ $traslado->id }} — {{ $traslado->solicitud->lote->nombre }}</h3>
+                    <span class="lote-status lote-status-{{ $traslado->estado }}">
+                        {{ ucfirst(str_replace('_', ' ', $traslado->estado)) }}
+                    </span>
+                </div>
+                <p>
+                    <strong>Comedor:</strong> {{ $traslado->solicitud->comedor->nombre }} |
+                    <strong>Cantidad:</strong> {{ number_format($traslado->solicitud->cantidad_kg, 2) }} kg
+                </p>
+                <p>
+                    <strong>Colaboradores:</strong>
+                    {{ $traslado->colaboradores->isNotEmpty() ? $traslado->colaboradores->pluck('name')->join(', ') : 'Sin asignar' }}
+                </p>
 
-            @if ($traslado->estado === 'pendiente')
-            <form action="{{ route('admin.traslados.asignar', $traslado) }}" method="POST" class="lote-actions" style="margin-top:0.75rem;">
-                @csrf
-                <select name="colaborador_id" required style="padding:0.45rem;">
-                    <option value="">Seleccionar colaborador...</option>
-                    @foreach ($colaboradores as $col)
-                    <option value="{{ $col->id }}">{{ $col->name }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="btn-primary">Asignar colaborador</button>
-            </form>
-            @endif
-        </div>
-    </article>
+                @if ($traslado->estado === 'pendiente')
+                    <form action="{{ route('admin.traslados.asignar', $traslado) }}" method="POST" class="lote-actions" style="margin-top:0.75rem;">
+                        @csrf
+                        <select name="colaborador_id" required>
+                            <option value="">Seleccionar colaborador...</option>
+                            @foreach ($colaboradores as $col)
+                                <option value="{{ $col->id }}">{{ $col->name }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="btn-primary">Asignar colaborador</button>
+                    </form>
+                @endif
+            </div>
+        </article>
     @empty
-    <div class="lote-empty">
-        <h3>No hay traslados registrados aún</h3>
-    </div>
+        <div class="lote-empty">
+            <h3>No hay traslados registrados aún</h3>
+        </div>
     @endforelse
 
     <div class="lote-pagination">{{ $traslados->links() }}</div>
