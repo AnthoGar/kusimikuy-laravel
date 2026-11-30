@@ -28,6 +28,7 @@ class SecurityHeaders
             "style-src 'self' 'unsafe-inline' https://unpkg.com",
             "script-src 'self' 'unsafe-inline' https://unpkg.com",
             "connect-src 'self' https://router.project-osrm.org",
+           "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
             "font-src 'self' data:",
             "form-action 'self'",
             "frame-ancestors 'none'",
