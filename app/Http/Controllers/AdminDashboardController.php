@@ -7,6 +7,7 @@ use App\Models\Traslado;
 use App\Models\User;
 use App\Services\AsignarColaboradoresTraslado;
 use App\Services\CalcularImpacto;
+use App\Models\SolicitudRescate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +21,57 @@ class AdminDashboardController extends Controller
         $impacto = $calcularImpacto->ejecutar();
         $totalUsuarios = User::count();
         $lotesActivos = LoteAlimento::where('estado', 'disponible')->count();
-
+        $trasladosPendientes = Traslado::whereIn('estado', ['pendiente', 'en_camino'])->count();
+    
+        // 1. Lotes agrupados por estado (Dona)
+        $lotesPorEstado = LoteAlimento::select('estado', DB::raw('COUNT(*) as total'))
+            ->groupBy('estado')
+            ->pluck('total', 'estado')
+            ->toArray();
+    
+        // 2. Kilos publicados por categoría (Barras)
+        $kilosPorCategoria = DB::table('lotes_alimentos')
+            ->join('categorias_alimentos', 'lotes_alimentos.category_id', '=', 'categorias_alimentos.id')
+            ->select('categorias_alimentos.nombre', DB::raw('SUM(lotes_alimentos.cantidad_kg) as total_kg'))
+            ->groupBy('categorias_alimentos.nombre')
+            ->orderByDesc('total_kg')
+            ->get();
+    
+        // 3. Solicitudes de los últimos 7 días (Línea)
+        $solicitudesPorDia = SolicitudRescate::select(
+                DB::raw('DATE(created_at) as fecha'),
+                DB::raw('COUNT(*) as total')
+            )
+            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+            ->groupBy('fecha')
+            ->orderBy('fecha')
+            ->pluck('total', 'fecha')
+            ->toArray();
+    
+        $fechasUltimos7Dias = [];
+        $conteosUltimos7Dias = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $fecha = now()->subDays($i)->format('Y-m-d');
+            $fechasUltimos7Dias[] = now()->subDays($i)->format('d/m');
+            $conteosUltimos7Dias[] = $solicitudesPorDia[$fecha] ?? 0;
+        }
+    
+        // 4. Últimos lotes publicados para vista rápida
+        $ultimosLotes = LoteAlimento::with(['donante', 'categoria'])
+            ->latest()
+            ->take(5)
+            ->get();
+    
         return view('dashboards.admin.index', compact(
             'impacto',
             'totalUsuarios',
-            'lotesActivos'
+            'lotesActivos',
+            'trasladosPendientes',
+            'lotesPorEstado',
+            'kilosPorCategoria',
+            'fechasUltimos7Dias',
+            'conteosUltimos7Dias',
+            'ultimosLotes'
         ));
     }
 
