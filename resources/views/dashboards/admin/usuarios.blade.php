@@ -35,10 +35,14 @@
                 · Registrado: {{ $usuario->created_at->format('d/m/Y H:i') }}
             </p>
 
-            @if ($usuario->role?->slug === 'comedor' && $usuario->comedor)
+            @php
+                $comedor = $comedoresPorUsuario[$usuario->id] ?? null;
+            @endphp
+            
+            @if ($usuario->role?->slug === 'comedor' && $comedor)
                 <p style="font-size: 0.9rem; opacity: 0.85;">
-                    <strong>Comedor:</strong> {{ $usuario->comedor->nombre }} ({{ $usuario->comedor->distrito }} · {{ $usuario->comedor->direccion }}) ·
-                    <strong>Raciones/día:</strong> {{ $usuario->comedor->raciones_diarias }}
+                    <strong>Comedor:</strong> {{ $comedor->nombre }} ({{ $comedor->distrito }} · {{ $comedor->direccion }}) ·
+                    <strong>Raciones/día:</strong> {{ $comedor->raciones_diarias }}
                 </p>
             @endif
 
