@@ -9,12 +9,13 @@
         <p>Solicita los lotes que tu comedor necesita antes de su hora límite de recojo.</p>
     </div>
 </div>
+
 {{-- Barra de filtros y urgencia --}}
 <section class="lote-card" style="padding: 1.15rem; margin-bottom: 1.5rem;">
     @if (($urgentesCount ?? 0) > 0)
         <div style="background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; padding: 0.65rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
             <span>
-                <strong>Prioridad de rescate:</strong> Hay {{ $urgentesCount }} lote(s) que vencen entre hoy y mañana.
+                <strong>Prioridad de rescate:</strong> Hay {{ $urgentesCount }} lote(s) que vencen en las próximas 48 horas.
             </span>
             <a href="{{ route('comedor.catalogo', ['urgencia' => '48h']) }}" class="btn btn-sm" style="background: #ef4444; color: #fff; padding: 0.3rem 0.75rem; border-radius: 6px; text-decoration: none;">
                 Ver urgentes
@@ -47,27 +48,6 @@
                     <option value="{{ $cat->id }}" @selected((string) request('categoria') === (string) $cat->id)>
                         {{ $cat->nombre }}
                     </option>
-                                    @php
-                        $diasRestantes = $lote->fecha_caducidad
-                            ? now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($lote->fecha_caducidad)->startOfDay(), false)
-                            : null;
-                    @endphp
-                    
-                    @if ($diasRestantes !== null)
-                        @if ($diasRestantes <= 0)
-                            <span style="background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.45); padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;">
-                                Vence hoy
-                            </span>
-                        @elseif ($diasRestantes <= 2)
-                            <span style="background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;">
-                                Vence en {{ $diasRestantes }} {{ $diasRestantes === 1 ? 'día' : 'días' }}
-                            </span>
-                        @else
-                            <span style="background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem;">
-                                Vence: {{ \Carbon\Carbon::parse($lote->fecha_caducidad)->format('d/m/Y') }}
-                            </span>
-                        @endif
-                    @endif
                 @endforeach
             </select>
         </div>
@@ -101,6 +81,12 @@
 
 <section class="dashboard-section">
     @forelse ($lotes as $lote)
+        @php
+            $horasRestantes = $lote->expiracion
+                ? now()->diffInHours($lote->expiracion, false)
+                : null;
+        @endphp
+
         <article class="lote-card">
             @if ($lote->imagen)
                 <img src="{{ asset('storage/' . $lote->imagen) }}" alt="{{ $lote->nombre }}" class="lote-image">
@@ -109,8 +95,21 @@
             @endif
 
             <div class="lote-information">
-                <div class="lote-title-row">
-                    <h3>{{ $lote->nombre }}</h3>
+                <div class="lote-title-row" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <h3 style="margin-right: auto;">{{ $lote->nombre }}</h3>
+
+                    @if ($horasRestantes !== null)
+                        @if ($horasRestantes <= 24)
+                            <span style="background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.45); padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;">
+                                {{ $horasRestantes <= 0 ? 'Vence ahora' : 'Vence en ' . ceil($horasRestantes) . 'h' }}
+                            </span>
+                        @elseif ($horasRestantes <= 48)
+                            <span style="background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;">
+                                Vence pronto ({{ $lote->expiracion->format('d/m H:i') }})
+                            </span>
+                        @endif
+                    @endif
+
                     <span class="lote-status lote-status-disponible">{{ ucfirst($lote->estado_conservacion) }}</span>
                 </div>
 
@@ -141,8 +140,8 @@
         </article>
     @empty
         <div class="lote-empty">
-            <h3>No hay lotes disponibles en este momento</h3>
-            <p>Vuelve pronto, nuestros donantes publican alimentos todos los días.</p>
+            <h3>No se encontraron lotes disponibles</h3>
+            <p>Prueba limpiando los filtros o vuelve pronto, nuestros donantes publican alimentos todos los días.</p>
         </div>
     @endforelse
 
