@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ComedorPopular;
+use App\Models\LoteAlimento;
+use App\Models\SolicitudRescate;
 use App\Models\Traslado;
 use App\Models\User;
 use App\Services\AsignarColaboradoresTraslado;
 use App\Services\CalcularImpacto;
-use App\Models\SolicitudRescate;
-use App\Models\ComedorPopular;
-use App\Models\LoteAlimento;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -23,13 +23,13 @@ class AdminDashboardController extends Controller
         $totalUsuarios = User::count();
         $lotesActivos = LoteAlimento::where('estado', 'disponible')->count();
         $trasladosPendientes = Traslado::whereIn('estado', ['pendiente', 'en_camino'])->count();
-    
+
         // 1. Lotes agrupados por estado (Dona)
         $lotesPorEstado = LoteAlimento::select('estado', DB::raw('COUNT(*) as total'))
             ->groupBy('estado')
             ->pluck('total', 'estado')
             ->toArray();
-    
+
         // 2. Kilos publicados por categoría (Barras)
         $kilosPorCategoria = DB::table('lotes_alimentos')
             ->join('categorias_alimentos', 'lotes_alimentos.category_id', '=', 'categorias_alimentos.id')
@@ -37,7 +37,7 @@ class AdminDashboardController extends Controller
             ->groupBy('categorias_alimentos.nombre')
             ->orderByDesc('total_kg')
             ->get();
-    
+
         // 3. Solicitudes de los últimos 7 días (Línea)
         $solicitudesPorDia = SolicitudRescate::select(
                 DB::raw('DATE(created_at) as fecha'),
@@ -48,7 +48,7 @@ class AdminDashboardController extends Controller
             ->orderBy('fecha')
             ->pluck('total', 'fecha')
             ->toArray();
-    
+
         $fechasUltimos7Dias = [];
         $conteosUltimos7Dias = [];
         for ($i = 6; $i >= 0; $i--) {
@@ -56,13 +56,13 @@ class AdminDashboardController extends Controller
             $fechasUltimos7Dias[] = now()->subDays($i)->format('d/m');
             $conteosUltimos7Dias[] = $solicitudesPorDia[$fecha] ?? 0;
         }
-    
+
         // 4. Últimos lotes publicados para vista rápida
         $ultimosLotes = LoteAlimento::with(['donante', 'categoria'])
             ->latest()
             ->take(5)
             ->get();
-    
+
         return view('dashboards.admin.index', compact(
             'impacto',
             'totalUsuarios',
@@ -76,19 +76,19 @@ class AdminDashboardController extends Controller
         ));
     }
 
-   public function usuarios()
+    public function usuarios()
     {
         $usuarios = User::with('role')
             ->orderBy('is_active', 'asc')
             ->latest()
             ->paginate(15);
-    
+
         $pendientesCount = User::where('is_active', false)->count();
-    
+
         $comedoresPorUsuario = ComedorPopular::whereIn('user_id', $usuarios->pluck('id'))
             ->get()
             ->keyBy('user_id');
-    
+
         return view('dashboards.admin.usuarios', compact(
             'usuarios',
             'pendientesCount',
@@ -138,6 +138,37 @@ class AdminDashboardController extends Controller
         }
 
         return back()->with('success', 'Estado del usuario actualizado.');
+    }
+
+    public function aprobarUsuario(User $user)
+    {
+        if ($user->is_active) {
+            return back()->with('info', 'Esta cuenta ya se encuentra activa.');
+        }
+
+        $user->update(['is_active' => true]);
+
+        return back()->with('success', "La cuenta de {$user->name} ({$user->role?->name}) fue aprobada y ya puede iniciar sesión.");
+    }
+
+    public function rechazarUsuario(User $user)
+    {
+        if ($user->id === Auth::id() || $user->role?->slug === 'administrador') {
+            return back()->with('error', 'No puedes rechazar o eliminar una cuenta de administrador.');
+        }
+
+        if ($user->is_active) {
+            return back()->with('error', 'Solo puedes rechazar solicitudes pendientes. Para cuentas activas usa Desactivar.');
+        }
+
+        $nombre = $user->name;
+
+        DB::transaction(function () use ($user) {
+            ComedorPopular::where('user_id', $user->id)->delete();
+            $user->delete();
+        });
+
+        return back()->with('success', "La solicitud de apertura de cuenta de {$nombre} fue rechazada y eliminada.");
     }
 
     public function traslados()
