@@ -72,6 +72,35 @@
     </article>
 </section>
 
+{{-- Mapa Territorial de Cobertura en Cusco --}}
+<section class="lote-card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+            <h3 style="margin: 0;">Cobertura territorial en Cusco</h3>
+            <p style="font-size: 0.85rem; opacity: 0.75; margin: 0;">
+                Comedores populares activos ({{ $comedoresMapa->count() }} georreferenciados) y entregas en curso.
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 1rem; font-size: 0.82rem; flex-wrap: wrap;">
+            <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                <span style="width: 11px; height: 11px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                Comedor abastecido
+            </span>
+            <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                <span style="width: 11px; height: 11px; border-radius: 50%; background: #f59e0b; display: inline-block;"></span>
+                Comedor sin entregas aún
+            </span>
+            <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                <span style="width: 11px; height: 11px; border-radius: 50%; background: #38bdf8; display: inline-block;"></span>
+                Traslado activo
+            </span>
+        </div>
+    </div>
+
+    <div id="mapa-admin-cusco" style="width: 100%; height: 390px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);"></div>
+</section>
+
 {{-- Últimas publicaciones --}}
 <section class="lote-card" style="padding: 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
@@ -210,6 +239,79 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
+});
+</script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const comedores = @json($comedoresMapa);
+    const trasladosActivos = @json($trasladosActivosMapa);
+
+    const map = L.map('mapa-admin-cusco').setView([-13.52264, -71.96734], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const bounds = [];
+
+    // 1. Marcadores circulares por cada comedor (tamaño proporcional a raciones diarias)
+    comedores.forEach((c) => {
+        const tieneApoyo = c.entregas > 0;
+        const color = tieneApoyo ? '#10b981' : '#f59e0b';
+        const radio = Math.min(22, Math.max(9, Math.round(c.raciones_diarias / 12)));
+
+        const marker = L.circleMarker([c.lat, c.lng], {
+            radius: radio,
+            fillColor: color,
+            color: '#ffffff',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.85
+        }).addTo(map);
+
+        marker.bindPopup(`
+            <div style="color: #111827; min-width: 190px;">
+                <strong style="font-size: 0.95rem;">${c.nombre}</strong><br>
+                <span style="font-size: 0.8rem; color: #4b5563;">${c.distrito} · ${c.direccion}</span>
+                <hr style="margin: 6px 0; border-color: #e5e7eb;">
+                <div style="font-size: 0.82rem;">
+                    <strong>Raciones/día:</strong> ${c.raciones_diarias}<br>
+                    <strong>Refrigeración:</strong> ${c.refrigeracion ? 'Sí' : 'No'}<br>
+                    <strong>Rescates entregados:</strong> ${c.entregas}
+                </div>
+            </div>
+        `);
+
+        bounds.push([c.lat, c.lng]);
+    });
+
+    // 2. Indicador de traslados activos en curso
+    trasladosActivos.forEach((t) => {
+        const pulseMarker = L.circleMarker([t.lat, t.lng], {
+            radius: 6,
+            fillColor: '#38bdf8',
+            color: '#0284c7',
+            weight: 2,
+            fillOpacity: 1
+        }).addTo(map);
+
+        pulseMarker.bindPopup(`
+            <div style="color: #111827; min-width: 190px;">
+                <strong style="color: #0284c7;">🚚 Traslado #${t.id} (${t.estado.replace('_', ' ')})</strong><br>
+                <div style="font-size: 0.82rem; margin-top: 4px;">
+                    <strong>Destino:</strong> ${t.comedor}<br>
+                    <strong>Carga:</strong> ${t.alimento} (${t.cantidad_kg} kg)<br>
+                    <strong>Colaborador:</strong> ${t.colaborador}
+                </div>
+            </div>
+        `);
+    });
+
+    if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+    }
 });
 </script>
 @endpush
