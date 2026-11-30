@@ -1,0 +1,5 @@
+Tipografías alojadas localmente (SIL Open Font License 1.1):
+- Space Grotesk (c) The Space Grotesk Project Authors - https://github.com/floriankarsten/space-grotesk
+- Inter (c) The Inter Project Authors - https://github.com/rsms/inter
+- JetBrains Mono (c) The JetBrains Mono Project Authors - https://github.com/JetBrains/JetBrainsMono
+Obtenidas de los paquetes npm @fontsource. Citar en APA en el informe.
